@@ -236,14 +236,24 @@ export default function MusicApp() {
 
   async function importFiles(files: FileList | null) {
     if (!files?.length) return;
+    const failures: string[] = [];
     let imported = 0;
-    for (const file of Array.from(files)) {
-      try { await importLocalFile(file); imported++; }
-      catch (err) { setNotice(err instanceof Error ? err.message : "Import failed."); }
+    try {
+      for (const file of Array.from(files)) {
+        try { await importLocalFile(file); imported++; }
+        catch (err) { failures.push(file.name + ": " + (err instanceof Error ? err.message : "Import failed.")); }
+      }
+      setLocal(await listLocalTracks());
+      if (imported) { setView("library"); setSelectedPlaylist(null); }
+      setNotice([
+        imported ? `Saved ${imported} track${imported === 1 ? "" : "s"} on this device.` : "",
+        failures.length ? `${failures.length} failed. ${failures[0]}` : "",
+      ].filter(Boolean).join(" "));
+    } catch {
+      setNotice(imported ? "Tracks were saved, but the library could not refresh. Reload the page to see them." : "The local library could not be read.");
+    } finally {
+      if (importRef.current) importRef.current.value = "";
     }
-    setLocal(await listLocalTracks());
-    if (importRef.current) importRef.current.value = "";
-    if (imported) { setNotice(imported + " track(s) saved locally on this device."); setView("library"); setSelectedPlaylist(null); }
   }
 
   function createPlaylist() {
@@ -289,7 +299,7 @@ export default function MusicApp() {
         </button>
         <span className="track-source">{track.source === "local" ? "LOCAL" : "ZUZUMUSIC"}</span>
         <button className={"icon-button " + (likes.includes(track.id) ? "liked" : "")}
-          title="Like" aria-label={"Like " + track.title} onClick={() => toggleLike(track.id)}><Heart size={17} fill={likes.includes(track.id) ? "currentColor" : "none"} /></button>
+          title="Like" aria-pressed={likes.includes(track.id)} aria-label={"Like " + track.title} onClick={() => toggleLike(track.id)}><Heart size={17} fill={likes.includes(track.id) ? "currentColor" : "none"} /></button>
         <button className="icon-button" title="Add to playlist" aria-label={"Add " + track.title + " to playlist"} onClick={() => addToPlaylist(track)}><Plus size={18} /></button>
         <span className="track-time">{formatTime(track.duration || 0)}</span>
         {view === "library" && track.source === "local" && <button className="icon-button danger-text" aria-label="Remove local file" onClick={() => void deleteLocal(track)}><Trash2 size={16} /></button>}
@@ -311,7 +321,7 @@ export default function MusicApp() {
         <button className="icon-button mobile-only" onClick={() => setMobileNav(false)} aria-label="Close menu"><X size={19} /></button></div>
       <div className="nav-section-label">MENU</div>
       <nav className="nav-links" aria-label="Main menu">
-        {NAV.map(({ key, label, Icon }) => <button key={key} onClick={() => navigate(key)}
+        {NAV.map(({ key, label, Icon }) => <button key={key} aria-current={view === key ? "page" : undefined} onClick={() => navigate(key)}
           className={"nav-link " + (view === key ? "nav-selected" : "")}><Icon size={19} /><span>{label}</span>
           {key === "liked" && likes.length > 0 && <small>{likes.length}</small>}</button>)}
       </nav>
