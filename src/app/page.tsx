@@ -354,13 +354,13 @@ export default function MusicApp() {
           <section className="hero">
             <div className="hero-copy"><span className="hero-eyebrow"><span className="glow-dot" /> YOUR MUSIC. REIMAGINED.</span>
               <h1>Your sound.<br /><em>Your universe.</em></h1>
-              <p>Discover emerging creators, play your local collection, and make every listening session yours.</p>
-              <div className="hero-buttons"><button className="primary-button" onClick={() => navigate("discover")}><Play size={16} fill="currentColor" /> Discover music</button>
-                <button className="ghost-button" onClick={() => importRef.current?.click()}><Plus size={18} /> Import files</button></div></div>
+              <p>Play music you already own without an account. Your imported files stay in this browser.</p>
+              <div className="hero-buttons"><button className="primary-button" onClick={() => localTracks.length ? navigate("library") : importRef.current?.click()}>{localTracks.length ? <Library size={17}/> : <Plus size={18}/>} {localTracks.length ? "Open your library" : "Add your first track"}</button>
+                <button className="ghost-button" onClick={() => navigate("discover")}><Play size={16} fill="currentColor" /> Discover music</button></div></div>
             <div className="hero-visual"><div className="hero-halo" /><Artwork seed="zuzumusic-hero" size="hero" /><div className="floating-note note-one">♫</div><div className="floating-note note-two">♪</div></div>
           </section>
           <div className="stat-strip"><div><Sparkles size={17} /><strong>Creator-first</strong><span>Independent artists</span></div>
-            <div><Headphones size={17} /><strong>Premium feel</strong><span>Zero subscription</span></div>
+            <div><Headphones size={17} /><strong>Local playback</strong><span>No account needed</span></div>
             <div><SlidersHorizontal size={17} /><strong>Make it yours</strong><span>Audio controls and themes</span></div></div>
           <section className="content-section">
             <div className="section-heading"><div><span className="eyebrow">MADE FOR YOU</span><h2>Jump back in<span className="period">.</span></h2></div>
@@ -382,8 +382,8 @@ export default function MusicApp() {
         {view === "discover" && <><div className="page-heading"><span className="eyebrow">EXPLORE THE UNDERGROUND</span>
           <h1>Discover<span className="period">.</span></h1><p>Fresh, independently released music from ZuzuMusic creators.</p></div>
           <div className="filter-chips"><span className="active-chip">All releases</span><span>Independent artists</span><span>Original music</span></div>
-          {catalogError && <div className="inline-notice">{catalogError}</div>}
-          {renderRows(cloudTracks.filter(matched), "There are no approved releases yet. Be the first to create one.")}</>}
+          {catalogError && <div className="inline-notice" role="status">{catalogError} <button type="button" className="secondary-button" onClick={() => void refreshCatalog()}>Retry catalog</button></div>}
+          {renderRows(cloudTracks.filter(matched), catalogError ? "You can still play your imported tracks from Your Library." : cloudTracks.length ? "No releases match your search." : "There are no approved releases yet.")}</>}
         {view === "liked" && <><div className="page-heading"><span className="eyebrow">THE SOUNDTRACK TO YOUR LIFE</span>
           <h1>Liked Songs<span className="period">.</span></h1><p>{likes.length} saved favorites on this device.</p></div>
           {renderRows(likedTracks, "Hit the heart on any track to save it here.")}</>}
