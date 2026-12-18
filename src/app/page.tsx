@@ -11,6 +11,7 @@ import type { CloudTrack, LocalTrack, PlayerTrack, User } from "@/lib/types";
 import { Artwork } from "@/components/Artwork";
 import { AuthModal } from "@/components/AuthModal";
 import { CreatorStudio } from "@/components/CreatorStudio";
+import { startTrackLoad } from "@/lib/playback-load";
 import { getLocalBlob, importLocalFile, listLocalTracks, removeLocalTrack } from "@/lib/local-library";
 
 type View = "home" | "discover" | "library" | "liked" | "spotify" | "studio" | "settings";
@@ -140,36 +141,18 @@ export default function MusicApp() {
     if (!current) return;
     const audio = audioRef.current;
     if (!audio) return;
-    let cancelled = false;
-    let objectUrl = "";
     setPosition(0); setLength(current.duration || 0);
-    async function load() {
-      let src = "";
-      if (current?.source === "local") {
+    return startTrackLoad(audio, async (signal) => {
+      if (current.source === "local") {
         const blob = await getLocalBlob(current.id);
         if (!blob) throw new Error("Local file not found.");
-        objectUrl = URL.createObjectURL(blob);
-        src = objectUrl;
-      } else {
-        const response = await fetch("/api/tracks/" + current?.cloudId + "/stream");
-        const data = await response.json();
-        if (!response.ok) throw new Error(data.error || "Could not load stream.");
-        src = data.url;
+        return blob;
       }
-      if (cancelled || !audio) return;
-      audio.src = src;
-      audio.load();
-      try { await audio.play(); setPlaying(true); }
-      catch { setPlaying(false); }
-    }
-    void load().catch((error) => { if (!cancelled) setNotice(error instanceof Error ? error.message : "Playback unavailable."); });
-    return () => {
-      cancelled = true;
-      audio.pause();
-      audio.removeAttribute("src");
-      audio.load();
-      if (objectUrl) URL.revokeObjectURL(objectUrl);
-    };
+      const response = await fetch("/api/tracks/" + current.cloudId + "/stream", { signal });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || "Could not load stream.");
+      return data.url;
+    }, setPlaying, (error) => setNotice(error instanceof Error ? error.message : "Playback unavailable."));
   }, [current?.id]);
 
   function ensureEQ() {
