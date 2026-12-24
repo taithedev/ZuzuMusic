@@ -3,7 +3,17 @@ export const ALLOWED_MIME = ["audio/mpeg", "audio/wav", "audio/x-wav", "audio/fl
 export const usernameValid = (s: unknown): s is string =>
   typeof s === "string" && /^[a-zA-Z0-9_]{3,24}$/.test(s);
 export const passwordValid = (s: unknown): s is string =>
-  typeof s === "string" && s.length >= 12 && s.length <= 200;
+  typeof s === "string" && s.length >= 12 && new TextEncoder().encode(s).byteLength <= 72;
+// Legacy accounts may have been created before bcrypt’s 72-byte limit was enforced.
+// Keep them able to sign in until an explicit password-change flow is available.
+export const loginPasswordValid = (s: unknown): s is string =>
+  typeof s === "string" && s.length > 0 && s.length <= 200;
+export async function jsonObject(request: Request): Promise<Record<string, unknown> | null> {
+  try {
+    const body = await request.json();
+    return body && typeof body === "object" && !Array.isArray(body) ? body : null;
+  } catch { return null; }
+}
 export const titleValid = (s: unknown): s is string =>
   typeof s === "string" && s.trim().length >= 1 && s.trim().length <= 120;
 export const fileValid = (mime: unknown, size: unknown) =>
